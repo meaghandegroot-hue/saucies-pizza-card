@@ -7,6 +7,17 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="counter">
+  <div id="offline" class="offline" hidden>
+    <strong>Offline. Stamps can't be saved.</strong>
+    <button id="reload">Reload</button>
+  </div>
+
+  <button id="idle" class="idle" hidden aria-label="Tap to start">
+    <img src="images/logo.png" alt="" onerror="this.hidden = true; this.nextElementSibling.hidden = false">
+    <span class="wordmark" hidden>Saucies 🍕</span>
+    <span>Tap to start</span>
+  </button>
+
   <h1>Saucies 🍕</h1>
   <p id="message" class="low-slices-banner" hidden></p>
 

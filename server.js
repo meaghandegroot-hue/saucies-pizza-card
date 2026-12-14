@@ -17,6 +17,11 @@ app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/", (req, res) => res.redirect("/counter.html"));
 
+// The counter phone asks this every 15 seconds: "are you there, and is the database?"
+app.get("/health", (req, res) => {
+  res.sendStatus(mongoose.connection.readyState === 1 ? 200 : 503);
+});
+
 app.use("/api/", rateLimit({ windowMs: 60 * 1000, limit: 60 }));
 
 // Only WRONG passcodes count against this limit, so a busy counter is never locked out by success.

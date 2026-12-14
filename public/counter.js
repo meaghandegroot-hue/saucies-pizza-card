@@ -88,4 +88,53 @@ for (const button of document.querySelectorAll(".back")) {
   button.addEventListener("click", () => { say(""); show("home"); });
 }
 
+// ---- Offline banner ----
+async function checkConnection() {
+  let ok = false;
+  try {
+    ok = (await fetch("/health", { cache: "no-store", signal: AbortSignal.timeout(8000) })).ok;
+  } catch {}
+  $("offline").hidden = ok;
+  return ok;
+}
+
+setInterval(checkConnection, 15000);
+window.addEventListener("online", checkConnection);
+window.addEventListener("offline", checkConnection);
+
+// Only reload once the server answers, or the phone would land on a browser error page.
+$("reload").addEventListener("click", async () => {
+  if (await checkConnection()) location.reload();
+});
+
+// ---- Idle logo screen ----
+const IDLE_AFTER = 2 * 60 * 1000;
+let idleTimer;
+
+// Ask the phone not to switch its screen off (works on https and localhost).
+async function stayAwake() {
+  try { await navigator.wakeLock.request("screen"); } catch {}
+}
+
+function restartIdleTimer() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    if (!localStorage.getItem("staffKey")) return;
+    say("");
+    $("createForm").reset();
+    $("emailForm").reset();
+    show("home"); // puts away the last customer's card
+    $("idle").hidden = false;
+  }, IDLE_AFTER);
+}
+
+for (const type of ["pointerdown", "keydown", "input"]) {
+  document.addEventListener(type, restartIdleTimer);
+}
+$("idle").addEventListener("click", () => { $("idle").hidden = true; stayAwake(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) stayAwake(); });
+
 show(localStorage.getItem("staffKey") ? "home" : "login");
+checkConnection();
+restartIdleTimer();
+stayAwake();
