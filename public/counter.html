@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saucies Counter</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="counter">
+  <h1>Saucies 🍕</h1>
+  <p id="message" class="low-slices-banner" hidden></p>
+
+  <section id="login" hidden>
+    <form id="loginForm">
+      <input id="passcode" type="password" placeholder="Staff passcode" required>
+      <button>Unlock</button>
+    </form>
+  </section>
+
+  <section id="home" hidden>
+    <button id="newButton">Create new</button>
+    <button disabled>Scan for countdown (step 2)</button>
+    <button disabled>Enter 6-digit code (step 2)</button>
+  </section>
+
+  <section id="create" hidden>
+    <form id="createForm">
+      <input id="name" placeholder="Customer name" maxlength="100" required>
+      <button>Create card</button>
+    </form>
+    <button class="back">Back</button>
+  </section>
+
+  <section id="card" hidden>
+    <h2 id="cardName"></h2>
+    <img id="qr" alt="Customer's QR code">
+    <p class="code" id="code"></p>
+    <form id="emailForm">
+      <input id="email" type="email" placeholder="Email (optional)">
+      <button>Save email</button>
+    </form>
+    <button class="back">Done</button>
+  </section>
+
+  <script src="counter.js"></script>
+</body>
+</html>

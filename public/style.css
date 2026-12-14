@@ -65,3 +65,10 @@ button {
   color: #888;
   font-style: italic;
 }
+
+/* Counter phone: big targets for floury thumbs */
+[hidden] { display: none !important; }
+.counter input, .counter button { box-sizing: border-box; width: 100%; font-size: 18px; margin: 6px 0; padding: 14px; }
+.counter img { display: block; margin: 0 auto; max-width: 100%; }
+.counter h2, .code { text-align: center; }
+.code { font-size: 40px; font-weight: bold; letter-spacing: 6px; }
