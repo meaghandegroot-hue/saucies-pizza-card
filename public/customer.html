@@ -1,19 +1,25 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Pizza Card</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Saucies Pizza Card</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <h1>Your Pizza Card 🍕</h1>
+<body class="counter">
+  <h1>Saucies 🍕</h1>
+  <p id="message" class="low-slices-banner">Loading your card...</p>
 
-  <section id="customerCard">
-    <p>Loading card...</p>
+  <section id="card" hidden>
+    <h2 id="name"></h2>
+    <img id="qr" alt="Your pizza card QR code">
+    <p class="code" id="code"></p>
+    <div class="progress-track"><div class="progress-fill" id="fill"></div></div>
+    <p class="count" id="count"></p>
+    <p class="hint">Show the QR code, or read out the number when you order.</p>
   </section>
 
-  <a href="https://your-pizza-website.com" target="_blank">
-    <button>Add More Slices</button>
-  </a>
+  <p><a href="find.html">Find my card</a> · <a href="https://saucies27.com">saucies27.com</a></p>
 
   <script src="customer.js"></script>
 </body>

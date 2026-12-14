@@ -30,8 +30,8 @@
 
   <section id="home" hidden>
     <button id="newButton">Create new</button>
-    <button disabled>Scan for countdown (step 2)</button>
-    <button disabled>Enter 6-digit code (step 2)</button>
+    <button id="scanButton">Scan for countdown</button>
+    <button id="codeButton">Enter 6-digit code</button>
   </section>
 
   <section id="create" hidden>
@@ -40,6 +40,33 @@
       <button>Create card</button>
     </form>
     <button class="back">Back</button>
+  </section>
+
+  <section id="scan" hidden>
+    <div id="reader"></div>
+    <button class="back">Back</button>
+  </section>
+
+  <section id="lookup" hidden>
+    <form id="codeForm">
+      <input id="codeInput" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" autocomplete="off" required>
+      <button>Find card</button>
+    </form>
+    <button class="back">Back</button>
+  </section>
+
+  <section id="stamp" hidden>
+    <h2 id="stampName"></h2>
+    <p class="count" id="count"></p>
+    <fieldset>
+      <legend>Order type</legend>
+      <label><input type="radio" name="source" value="walk-in"> Walk-in</label>
+      <label><input type="radio" name="source" value="phone"> Phone</label>
+      <label><input type="radio" name="source" value="online"> Online</label>
+    </fieldset>
+    <button id="addPizza">+1 pizza</button>
+    <button id="redeem" hidden>Redeem free pizza</button>
+    <button class="back">Done</button>
   </section>
 
   <section id="card" hidden>
@@ -53,6 +80,7 @@
     <button class="back">Done</button>
   </section>
 
+  <script src="vendor/qr-scanner.js"></script>
   <script src="counter.js"></script>
 </body>
 </html>

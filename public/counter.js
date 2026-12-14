@@ -2,7 +2,8 @@ const $ = (id) => document.getElementById(id);
 let token = null;
 
 function show(screen) {
-  for (const id of ["login", "home", "create", "card"]) $(id).hidden = id !== screen;
+  if (screen !== "scan") stopScanner();
+  for (const id of ["login", "home", "create", "scan", "lookup", "stamp", "card"]) $(id).hidden = id !== screen;
 }
 
 function say(text) {
@@ -79,7 +80,8 @@ onSubmit("emailForm", async () => {
   const card = await api(`/api/cards/${token}/email`, "PATCH", { email });
   if (!card) return;
   showCard(card);
-  say(card.alreadyHadCard ? "That email already has a card. Here it is." : "Email saved.");
+  const saved = card.alreadyHadCard ? "That email already has a card. Here it is." : "Email saved.";
+  say(card.emailSent ? `${saved} Link sent.` : `${saved} No link was emailed.`);
 });
 
 $("newButton").addEventListener("click", () => { say(""); show("create"); });
@@ -87,6 +89,87 @@ $("newButton").addEventListener("click", () => { say(""); show("create"); });
 for (const button of document.querySelectorAll(".back")) {
   button.addEventListener("click", () => { say(""); show("home"); });
 }
+
+// ---- Find a card, then stamp or redeem ----
+let scanner = null; // the camera, while it's on
+
+function stopScanner() {
+  if (!scanner) return;
+  const old = scanner;
+  scanner = null;
+  old.started.then(() => old.camera.stop()).catch(() => {});
+}
+
+function startScanner() {
+  say("");
+  show("scan");
+  const camera = new Html5Qrcode("reader");
+  const current = { camera };
+  scanner = current;
+  current.started = camera.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: 220 },
+    async (text) => {
+      if (scanner !== current) return; // ignore repeat reads of the same code
+      stopScanner();
+      let found = null;
+      try { found = new URL(text).searchParams.get("t"); } catch {}
+      if (!found) { show("home"); say("That isn't a Saucies card"); return; }
+      const card = await api(`/api/counter/by-token/${encodeURIComponent(found)}`);
+      if (card) showStamp(card, "walk-in"); else if (!$("scan").hidden) show("home");
+    }
+  );
+  current.started.catch(() => {
+    if (scanner !== current) return;
+    scanner = null;
+    show("home");
+    say("Can't open the camera. Allow camera access, or enter the 6-digit code.");
+  });
+}
+
+function showStamp(card, source) {
+  token = card.token;
+  $("stampName").textContent = card.name;
+  const left = card.goal - card.pizzas;
+  $("count").textContent = left > 0
+    ? `${card.pizzas} of ${card.goal}. ${left} to go.`
+    : "Free pizza earned!";
+  $("addPizza").hidden = left <= 0;
+  $("redeem").hidden = left > 0;
+  if (source !== undefined) {
+    for (const radio of document.getElementsByName("source")) radio.checked = radio.value === source;
+  }
+  show("stamp");
+}
+
+async function tap(action) {
+  const source = document.querySelector('input[name="source"]:checked')?.value;
+  if (!source) return say("Pick walk-in, phone or online");
+  $("addPizza").disabled = $("redeem").disabled = true;
+  const card = await api(`/api/cards/${token}/${action}`, "POST", { source });
+  if (card) {
+    showStamp(card);
+    say(action === "stamp" ? "Pizza added." : "Free pizza redeemed. Card reset.");
+  }
+  // A short pause so a double tap doesn't count twice.
+  setTimeout(() => { $("addPizza").disabled = $("redeem").disabled = false; }, 1000);
+}
+
+$("scanButton").addEventListener("click", startScanner);
+$("codeButton").addEventListener("click", () => {
+  say("");
+  $("codeForm").reset();
+  show("lookup");
+  $("codeInput").focus();
+});
+onSubmit("codeForm", async () => {
+  const card = await api(`/api/counter/by-code/${encodeURIComponent($("codeInput").value)}`);
+  if (card) showStamp(card, null); // phone or online: staff must pick
+});
+$("addPizza").addEventListener("click", () => tap("stamp"));
+$("redeem").addEventListener("click", () => {
+  if (confirm(`Give ${$("stampName").textContent} a free pizza?`)) tap("redeem");
+});
 
 // ---- Offline banner ----
 async function checkConnection() {

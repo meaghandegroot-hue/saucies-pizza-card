@@ -1,70 +1,38 @@
-const API_URL = window.location.origin;
+const $ = (id) => document.getElementById(id);
+const token = new URLSearchParams(location.search).get("t");
+let timer;
 
-const params = new URLSearchParams(window.location.search);
-const cardId = params.get("id");
-
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, (c) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[c]));
+function say(text) {
+  $("message").textContent = text || "";
+  $("message").hidden = !text;
 }
 
-async function loadCustomerCard() {
-  const response = await fetch(`${API_URL}/api/cards/${cardId}`);
-  const card = await response.json();
+// Ask for the latest count every 5 seconds while the page is on screen.
+async function refresh() {
+  clearTimeout(timer);
+  try {
+    const response = await fetch(`/api/public/cards/${encodeURIComponent(token)}`, { cache: "no-store" });
+    if (response.status === 404) return say("We couldn't find that card. Ask at the counter.");
+    if (!response.ok) throw new Error();
+    const card = await response.json();
 
-  if (!response.ok) {
-    document.getElementById("customerCard").innerHTML =
-      `<p>${escapeHtml(card.message || "Could not load card")}</p>`;
-    return;
+    $("name").textContent = card.name;
+    $("qr").src = card.qrCode;
+    $("code").textContent = card.code;
+    $("fill").style.width = `${(card.pizzas / card.goal) * 100}%`;
+    const left = card.goal - card.pizzas;
+    $("count").textContent = left > 0
+      ? `${left} ${left === 1 ? "pizza" : "pizzas"} to go until your free one`
+      : "Your next pizza is free!";
+    $("card").hidden = false;
+    say("");
+  } catch {
+    say("Can't connect right now. Trying again...");
   }
-
-  const total = card.totalSlices || 10;
-  const percent = Math.max(0, Math.min(100, (card.slicesRemaining / total) * 100));
-
-  let banner = "";
-  if (card.birthdayBonusGranted) {
-    banner = `<p class="low-slices-banner">🎉 Happy Birthday! We added a free slice to your card.</p>`;
-  } else if (card.slicesRemaining <= 0) {
-    banner = `<p class="low-slices-banner">Your card is empty — grab a refill! 🍕</p>`;
-  } else if (card.slicesRemaining <= 2) {
-    banner = `<p class="low-slices-banner">Almost time for a refill! 🍕</p>`;
-  }
-
-  const groupLine = card.groupName
-    ? `<p><strong>Shared group card:</strong> ${escapeHtml(card.groupName)}</p>`
-    : "";
-
-  const history = [...(card.redemptions || [])].reverse();
-  const historyList = history.length
-    ? `<ul class="history-list">${history.map(r => `<li>${formatRedemption(r)}</li>`).join("")}</ul>`
-    : `<p class="history-empty">No slices redeemed yet.</p>`;
-
-  document.getElementById("customerCard").innerHTML = `
-    <h2>${escapeHtml(card.customerName)}'s Pizza Card</h2>
-    ${groupLine}
-    <div class="progress-track">
-      <div class="progress-fill" style="width: ${percent}%"></div>
-    </div>
-    <p><strong>${card.slicesRemaining} of ${total} slices remaining</strong></p>
-    ${banner}
-    <p><strong>Card ID:</strong> ${card._id}</p>
-    <h3>Redemption History</h3>
-    ${historyList}
-  `;
+  if (!document.hidden) timer = setTimeout(refresh, 5000);
 }
 
-function formatRedemption(redemption) {
-  const when = new Date(redemption.at).toLocaleString(undefined, {
-    weekday: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  return `${escapeHtml(when)} — 1 slice — Saucies counter`;
-}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && token) refresh(); });
 
-loadCustomerCard();
+if (token) refresh();
+else say("Open the link from your email, or use Find my card.");
